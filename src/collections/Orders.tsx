@@ -43,17 +43,42 @@ export const Orders: CollectionConfig = {
         beforeChange: [
             async ({ data, req, operation, originalDoc }) => {
                 const isBecomingConfirmed = data.status === 'confirmed' && originalDoc?.status !== 'confirmed';
+                const isAlreadyConfirmed = originalDoc?.status === 'confirmed' && data.status === 'confirmed';
 
-                if (isBecomingConfirmed) {
+                // 增量熔断器 (V2): 支持已确认订单的增量修改校验
+                if ((isBecomingConfirmed || isAlreadyConfirmed) && data.items) {
+                    const originalQuantities = new Map<string, number>();
+                    if (originalDoc?.items) {
+                        for (const item of originalDoc.items) {
+                            if (item.product) {
+                                const pId = typeof item.product === 'object' ? item.product.id : item.product;
+                                originalQuantities.set(`${pId}-${item.purchaseMode}`, Number(item.quantity) || 0);
+                            }
+                        }
+                    }
+
                     for (const item of data.items) {
-                        if (item.purchaseMode === 'READY_STOCK') {
+                        if (item.purchaseMode === 'READY_STOCK' && item.product) {
                             const pId = typeof item.product === 'object' ? item.product.id : item.product;
-                            const product = await req.payload.findByID({ collection: 'products', id: pId, depth: 0 });
-                            const requiredQty = Number(item.quantity) || 0;
-                            const availableStock = product.ats_snapshot || 0;
+                            const key = `${pId}-${item.purchaseMode}`;
+                            const originalQty = originalQuantities.get(key) || 0;
+                            const newQty = Number(item.quantity) || 0;
 
-                            if (availableStock < requiredQty) {
-                                throw new APIError(`[熔断器] 库存不足! 产品 ${product.model} 需要 ${requiredQty}, 但可用库存 (ATS) 仅剩 ${availableStock}。`, 400);
+                            if (newQty > originalQty) {
+                                // For already confirmed orders, check only the increment. For new confirmations, check the full amount.
+                                const requiredQty = isAlreadyConfirmed ? (newQty - originalQty) : newQty;
+
+                                if (requiredQty > 0) {
+                                    const product = await req.payload.findByID({ collection: 'products', id: pId, depth: 0 });
+                                    const availableStock = product.ats_snapshot || 0;
+
+                                    if (availableStock < requiredQty) {
+                                        const errorMsg = isAlreadyConfirmed
+                                            ? `[熔断器] 增加库存失败! 产品 ${product.model} 想增加 ${requiredQty}, 但可用库存 (ATS) 仅剩 ${availableStock}。`
+                                            : `[熔断器] 库存不足! 产品 ${product.model} 需要 ${requiredQty}, 但可用库存 (ATS) 仅剩 ${availableStock}。`;
+                                        throw new APIError(errorMsg, 400);
+                                    }
+                                }
                             }
                         }
                     }

@@ -111,7 +111,47 @@ async function runERPTest() {
         }
         await checkSnapshot(payload, testProduct.id, 105, 105, 'S4.2: 拦截后库存不变');
 
-        console.log('\n✨ [审计结论]：四项核心场景全部通过，逻辑闭环达成，账实相符。\n');
+        console.log("\n--- [场景 5: 已确认订单增量修改拦截] ---");
+        // At this point, stock is 105 ATS, 105 On-hand.
+        // We re-use the order from Scene 1 & 2.
+        await payload.update({ collection: 'orders', id: order.id, data: { status: 'confirmed' }, user: adminUser });
+        console.log("  -> 重新确认订单 (原订单10件)...");
+        await checkSnapshot(payload, testProduct.id, 95, 105, 'S5.1: 重新锁仓后 (105-10=95)');
+
+        try {
+            console.log('  -> 尝试为已确认订单增加超额库存 (95可用，从10件增到110件)...');
+            await payload.update({
+                collection: 'orders',
+                id: order.id,
+                user: adminUser,
+                data: {
+                    // @ts-ignore
+                    items: [{ product: testProduct.id, quantity: 110, purchaseMode: 'READY_STOCK' }], // Original was 10, new is 110, delta is 100
+                },
+            });
+            throw new Error('[S5.2] FAILED: 已确认订单的超额修改未被拦截！');
+        } catch (error: any) {
+            if (error.message.includes('[熔断器] 增加库存失败')) {
+                console.log('  ✅ [S5.2] PASSED: 成功拦截已确认订单的增量超卖。');
+            } else {
+                throw error; // Re-throw unexpected errors
+            }
+        }
+        await checkSnapshot(payload, testProduct.id, 95, 105, 'S5.3: 拦截后库存不变');
+
+        console.log('  -> 尝试为已确认订单增加有效库存 (95可用，从10件增到15件)...');
+        await payload.update({
+            collection: 'orders',
+            id: order.id,
+            user: adminUser,
+            data: {
+                // @ts-ignore
+                items: [{ product: testProduct.id, quantity: 15, purchaseMode: 'READY_STOCK' }], // Original was 10, new is 15, delta is 5
+            },
+        });
+        await checkSnapshot(payload, testProduct.id, 90, 105, 'S5.4: 增量修改成功后 (95-5=90)');
+
+        console.log("\n✨ [审计结论]：五项核心场景全部通过，逻辑闭环达成，账实相符。\n");
 
     } catch (error: any) {
         console.error('\n🔴 测试中断:', error.message);

@@ -1,0 +1,29 @@
+# 📘 Solar-Mall-PH ERP 重构总体规划 (V2026.4.1 战术版)
+
+## 第一阶段：建立单源真理 (The Ledger Layer)
+* **步骤 1.1：真理账本 (InventoryLogs) 静态化**
+    * **目标**：确立 Logs 只记录“事实”，不承载“计算结果”。
+    * **关键点**：定义 ChangeType（ORDER_LOCK, SOURCING_IN 等）及其对 On-Hand 的物理增减影响。
+* **步骤 1.2：路由基准 (Areas & Warehouses) 固化**
+    * **目标**：确保每一份订单在产生瞬间，能通过 Area 自动锚定 Primary Warehouse。
+
+## 第二阶段：双段锁定与接力 (The Transition Engine)
+* **步骤 2.1：临时占位 (Temp Occupancy) 容器**
+    * **目标**：实现 15 分钟倒计时锁。
+    * **关键点**：在 Checkout 环节触发，独立于账本之外，但参与 ATS 计算。
+* **步骤 2.2：状态接力钩子 (The Handover Hook)**
+    * **目标**：实现 Pending -> Confirmed 瞬间的原子操作：销毁占位，生成 ORDER_LOCK 流水。
+
+## 第三阶段：履约执行与隔离 (The Fulfillment Flow)
+* **步骤 3.1：代采 (Sourcing) 闭环**
+    * **目标**：实现代采到货转待发、代采中止转现货的“超级管理员”路径。
+* **步骤 3.2：智能发货 (Shipments) 引擎**
+    * **目标**：基于 pendingQuantity 的自动渲染明细，实现分批发货的严准校验。
+
+## 第四阶段：高性能快照与双端同步 (The Snapshot & UX Layer)
+* **步骤 4.1：异步投影 (Async Projection)**
+    * **目标**：当 Logs 变动或状态切换时，异步更新 Products 集合中的 ats_snapshot。
+* **步骤 4.2：全链路防超卖 (UX Synchronization)**
+    * **目标**：将详情页、购物车、Checkout 环节的库存展示全部对齐至快照。
+* **步骤 4.3：多端适配与最终同步测试 (Final Sync Test)**
+    * **目标**：确保 Desktop 与 Mobile 端在同一账号下的占位时间一致性，并完成压力下的库存闭环测试。

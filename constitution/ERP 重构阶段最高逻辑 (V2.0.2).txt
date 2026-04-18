@@ -1,0 +1,34 @@
+# 🚀 ERP 重构阶段最高逻辑 (V2.0.2)
+
+## 1. 发货单 (Shipments) 的交互与严准校验
+
+* **关联过滤**：`Shipments` 的订单下拉框仅显示 `status` 为 `confirmed` 或 `partially_shipped` 的订单，按 `createdAt` 降序排列。
+* **交互革命**：选定订单后，系统自动通过 UI 渲染明细表，展示满足发货条件的商品：
+    * **现货部分**：`READY_STOCK` 且 `pendingQuantity > 0`。
+    * **代采部分**：`SOURCING` 模式下已入库（满足 `Sourcing_Pending_Ship` 定义）且 `pendingQuantity > 0`。
+* **严准校验 (Strict Validation)**：在 `Shipments` 保存前，系统必须执行硬核计算：`本次发货数 + 历史已发总数 ≤ 订单需求总数`。若超过，直接抛出错误，禁止保存。
+* **状态联动**：若发货后该订单所有行 `pendingQuantity == 0` → 订单自动标记为 `shipped`；若仍有剩余 → 标记为 `partially_shipped`。
+
+## 2. 代采 (Sourcing) 的深度隔离逻辑
+
+* **流量隔离**：代采入库（SOURCING_IN）标记为 `SOURCING`。这部分库存不计入前端 ATS，逻辑上直接锁死给特定的 OrderID。
+* **异常转换**：若用户毁约，必须由 **SUPER_ADMIN** 在流水界面执行对冲转换：
+    * 生成 `SOURCING_OUT_CANCEL (-)` 核销原代采绑定。
+    * 生成 `INVENTORY_IN (+)` 并打上 `READY_STOCK` 标签，转入现货池。
+
+## 3. 全链路防超卖 (前端策略)
+
+* **PDP 动态响应**：有现货显示 ATS 数值；无现货显示 Expected Arrival。
+* **购物车锁死**：`Quantity Selector` 的上限与该产品在 (用户区域仓 + Hub 仓) 的实时 ATS 强绑定。
+* **下单截流 (Hard Check)**：在用户点击 `Place Order` (上传凭证并提交) 的瞬间，系统再次异步校验 `请求数 ≤ 实时可用占位额度`，确保库存未在犹豫期发生物理损耗或被管理员修正。
+* **占位延续**：一旦订单进入 Pending 状态，占位由 15 分钟倒计时转为“订单状态挂钩”，直至财务审核出结果。
+
+## 4. 仓库内部流转 (Transfer & Stocktaking)
+
+* **调拨规范**：仓库 A 减少、仓库 B 增加的操作，必须由同一个 `TransferID` 关联，严禁只增不减。
+* **盘点修正**：引入盘点单，以 `ADJUSTMENT` 流水修正物理在库 (On-Hand) 与账面差异，保留审计追踪。
+
+## 5. 库存回滚与防重逻辑 (Rollback Safety)
+
+* **精准回滚**：当订单取消时，系统仅依据该 OrderID 关联产生的 `ORDER_LOCK` 或 `TEMP_OCCUPANCY` 记录进行等额反向对冲。
+* **发货拦截**：如果货物已经贴单发出（已产生 SHIPPED_OUT），取消订单时系统禁止自动回滚库存，必须走退货入库流程。

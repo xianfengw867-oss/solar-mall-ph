@@ -1,0 +1,12 @@
+# 📍 核心文件在整体战术中的定位 (Map V1.1)
+
+| 文件类别 | 文件路径/名称 | 战术定位 (Role) | 职能边界 (Boundary) |
+| :--- | :--- | :--- | :--- |
+| **基础配置** | `Areas.ts` / `Warehouses.ts` | **地理坐标系** | 仅负责地区与仓库的关联逻辑，禁止写入库存数字。 |
+| **真理源** | `InventoryLogs.ts` | **原始账本** | **唯一写入点。** 仅负责记录流水。禁止在此文件内写 UI 计算逻辑。 |
+| **状态机** | `Orders.tsx` | **指挥官** | 负责状态转换（Pending/Confirmed/Cancelled）。它是“占位接力锁仓”的唯一协调者。 |
+| **业务逻辑** | `WarehouseTransfers.ts` | **调拨执行官** | 负责库间移动。必须产生“成对”的 Logs。 |
+| **履约执行** | `Shipments.ts` <br> `ShipmentItemsClient.tsx` | **前线物流** | 负责销账（ORDER_UNLOCK）。基于欠货数渲染 UI，不直接改 Stock，只发信号给 Logs。 |
+| **快照层** | `Products.ts` | **情报快照** | 存储 `ats_snapshot` 和 `onhand_snapshot`。用于前端秒开，不作为写操作的唯一依据。 |
+| **前端交互** | `CartContext.tsx` <br> `checkout\page.tsx` | **UX 交互层** | 负责触发临时占位（15分钟），并从快照读取库存显示。确保多端逻辑同步。 |
+| **监控** | `StockDashboard.tsx` | **雷达监视器** | **唯一** 允许进行实时大聚合计算的地方，用于管理员核对账实是否相符。 |

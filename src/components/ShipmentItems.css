@@ -1,0 +1,68 @@
+/* ShipmentItems.css */
+.shipment-items-container {
+    margin: 20px 0;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fff;
+  }
+  
+  .shipment-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  
+  .shipment-table th {
+    background: #f4f4f4;
+    padding: 12px;
+    text-align: left;
+    border-bottom: 2px solid #00897b;
+    color: #333;
+  }
+  
+  .shipment-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #eee;
+  }
+  
+  .row-selected {
+    background-color: #f1f8e9; /* 勾选后变淡绿色 */
+  }
+  
+  /* 模式 Badge 样式 */
+  .badge {
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: bold;
+    color: #fff;
+    text-transform: uppercase;
+  }
+  
+  .badge.READY_STOCK {
+    background-color: #4caf50; /* 绿色 */
+  }
+  
+  .badge.SOURCING {
+    background-color: #ff9800; /* 橙色 */
+  }
+  
+  .prod-name {
+    font-weight: 600;
+    color: #263238;
+  }
+  
+  .prod-sku {
+    font-size: 12px;
+    color: #78909c;
+  }
+  
+  .shipment-notice {
+    padding: 20px;
+    background: #fff8e1;
+    border: 1px dashed #ffb300;
+    color: #856404;
+    text-align: center;
+    border-radius: 8px;
+  }

@@ -1,0 +1,60 @@
+# 📘 ERP 核心流转状态机与数据流向设计书 (V2026.3.3)
+
+## 1. 核心数学公式 (The Calculus of Inventory)
+所有 UI 上的库存数字必须通过以下 InventoryLogs 聚合逻辑实时得出。禁止依赖任何静态 Stock 字段。
+
+### 1.1 物理在库 (On-Hand)
+* 1.1.1 业务定义：指仓库货架上实际摆放的商品总数，它是仓库盘点时的物理基准。
+* 1.1.2 计算逻辑：On-Hand = Σ(INVENTORY_IN + SOURCING_IN + RETURN_RESTOCK + ADJUSTMENT - SHIPPED_OUT - LOSS)
+* 1.1.3 核心原则：只要货还在仓库里，无论它是否被预定，都属于物理在库。
+
+### 1.2 预占与锁仓 (Occupancy & Lock)
+* 1.2.1 临时占位 (TEMP_OCCUPANCY)：【订单确认前的“影子”】指用户在购物车点击“Proceed”后进入结算页面的临时锁定。默认有效期15分钟；若点击“Place Order”（状态转为 Pending），则占位自动延续直至财务审核结果出炉。
+* 1.2.2 锁仓状态 (Reserved_Lock)：【订单确认后的“钢印”】仅针对 READY_STOCK 模式。指财务核查凭证无误并将订单转为“Confirmed”后，正式记入账本的货权锁定。
+* 1.2.3 锁仓状态计算 (Reserved_Lock Result)：这是 ATS 公式中的静态扣减值，计算逻辑为所有已产生但尚未随发货销账的锁仓流水代数和的绝对值。
+  公式：Reserved_Lock = |Σ (ORDER_LOCK + ORDER_UNLOCK)|
+* 1.2.4 锁仓流水机制 (ORDER_LOCK/UNLOCK Mechanics)：【新增】
+  - 动作 A (ORDER_LOCK)：触发于 Confirmed 瞬间，在流水账本记入“负数”（如 -10），代表现货可用额度正式转入锁仓池。
+  - 动作 B (ORDER_UNLOCK)：触发于发货（Shipped）或已确认后的取消（Cancelled），在账本记入“正数”（如 +10），代表锁仓任务终结。
+
+### 1.3 待发与待入代采 (Sourcing Logic)
+* 1.3.1 待发代采 (Sourcing_Pending_Ship)：已入库但尚未发货的代采商品。
+* 1.3.2 计算公式：Sourcing_Pending_Ship = Σ(SOURCING_IN - SOURCING_OUT_CANCEL - SHIPPED_OUT[Mode:SOURCING])
+* 1.3.3 待入库代采 (Sourcing_Inbound_Pending)：已下单给供应商但尚未到货的数量。
+
+### 1.4 全网可用 (ATS - Available to Sell)
+* 1.4.1 业务定义：真正能卖给新客户的现货数量。
+* 1.4.2 计算公式：ATS = (On-Hand - Sourcing_Pending_Ship) - Reserved_Lock - TEMP_OCCUPANCY
+
+---
+
+## 2. 状态转移矩阵 (State Transition Matrix)
+执行业务动作时，必须严格按照此矩阵生成流水标签。
+
+| 业务动作 | 触发时机 | 库存流水动作 (ChangeType) | 属性标签 | 逻辑说明 |
+| :--- | :--- | :--- | :--- | :--- |
+| **结算占位** | 点击 Proceed | **TEMP_OCCUPANCY (+)** | READY_STOCK | 锁定15分钟，拦截 ATS |
+| **下单提交** | Order: Pending | **无流水 (占位延续)** | READY_STOCK | 仅延续 TEMP_OCCUPANCY 效力，不产生 ORDER_LOCK |
+| **财务确认** | 转为 Confirmed | **① TEMP_OCCUPANCY (-)**<br>**② ORDER_LOCK (-)** | READY_STOCK | 原子对冲：释放占位同时正式锁仓，ATS 净值不变 |
+| **凭证不符** | 转为 Cancelled | **TEMP_OCCUPANCY (-)** | READY_STOCK | 释放占位，库存回笼 |
+| **代采到货** | 采购入库操作 | **SOURCING_IN (+)** | SOURCING | 增加 On-Hand，增加代采待发数，同步减少 Sourcing_Inbound_Pending |
+| **执行发货 (现货)** | Shipment 生成 | **① ORDER_UNLOCK (+)**<br>**② SHIPPED_OUT (-)** | READY_STOCK | 释放锁仓，同时扣减物理库存 |
+| **执行发货 (代采)** | Shipment 生成 | **SHIPPED_OUT (-)** | SOURCING | 直接扣减物理库存 |
+| **订单取消** | 已 Confirmed 取消 | **ORDER_UNLOCK (+)** | READY_STOCK | 释放锁仓，归还 ATS |
+| **客户退货** | 售后入库 | **RETURN_RESTOCK (+)** | READY_STOCK | 【权限：SUPER_ADMIN】退货强制转为现货池 |
+| **代采中止** | 违约处理 | **① SOURCING_OUT_CANCEL (-)**<br>**② INVENTORY_IN (+)** | READY_STOCK | 【权限：SUPER_ADMIN】核销代采绑定并转入现货池 |
+
+---
+
+## 3. 智能路由与异常拦截逻辑 (Routing & Exceptions)
+
+### 3.1 锁定优先级规则 (Smart Routing)
+* 3.1.1 提取订单中的 `Province/Region`，查询 `Areas` 集合找到 `Primary Warehouse` (首选仓库)。
+* 3.1.2 **Level 1 (Local First)**：优先从首选仓库生成锁定。
+* 3.1.3 **Level 2 (Hub Fallback)**：若首选仓 ATS 不足，自动转向“中心仓 (Main Hub)”执行剩余锁定。
+* 3.1.4 **作用域说明**：用户前端可用量 ATS = (Local_ATS + Hub_ATS)。
+
+### 3.2 强力拦截机制
+* 3.2.1 **Blocker**：若 (首选仓 + 中心仓) 的 ATS 总和仍不足以覆盖订单，系统在 `Confirmed` 环节直接报错拦截，提示库存不足。
+* 3.2.2 **能量守恒原则**：除了明确标注为“损耗 (LOSS)”的流水外，任何库存的减少必须挂靠在具体的订单或调拨单号下，严禁无名无分的数字变动。
+* 3.2.3 **幂等检查**：每个 ShipmentID 或 OrderID 对应的流水在执行前必须检查是否存在，防止重复触发导致库存归零。

@@ -1,4 +1,5 @@
 import { CollectionConfig } from 'payload';
+import { COLLECTION_SLUG_WAREHOUSES, COLLECTION_SLUG_AREAS } from '../../constants/slugs';
 
 /**
  * COLLECTION: Warehouses
@@ -11,7 +12,7 @@ import { CollectionConfig } from 'payload';
  */
 
 export const Warehouses: CollectionConfig = {
-    slug: 'warehouses',
+    slug: COLLECTION_SLUG_WAREHOUSES,
     admin: {
         useAsTitle: 'name',
         group: 'ERP Management',
@@ -61,7 +62,7 @@ export const Warehouses: CollectionConfig = {
         {
             name: 'associatedAreas',
             type: 'relationship',
-            relationTo: 'areas',
+            relationTo: COLLECTION_SLUG_AREAS,
             hasMany: true,
             label: 'Associated Areas',
             admin: {
@@ -103,4 +104,5 @@ export const Warehouses: CollectionConfig = {
     ],
 };
 
-export default Warehouses;
+
+

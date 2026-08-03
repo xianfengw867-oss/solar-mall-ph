@@ -1,7 +1,8 @@
 import { CollectionConfig } from 'payload'
+import { COLLECTION_SLUG_MEDIA } from '../constants/slugs';
 
 export const Media: CollectionConfig = {
-  slug: 'media',
+  slug: COLLECTION_SLUG_MEDIA,
   access: {
     read: () => true,
     // V526: 允许匿名用户上传支付凭证

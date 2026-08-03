@@ -1,4 +1,5 @@
 import { CollectionConfig } from 'payload';
+import { COLLECTION_SLUG_INVENTORY_LOGS, COLLECTION_SLUG_PRODUCTS, COLLECTION_SLUG_WAREHOUSES, COLLECTION_SLUG_ORDERS, COLLECTION_SLUG_USERS } from '../../constants/slugs';
 
 /**
  * COLLECTION: InventoryLogs
@@ -12,7 +13,7 @@ import { CollectionConfig } from 'payload';
 const adjustProductSnapshots = async (payload: any, doc: any, operation: 'create' | 'delete') => {
     try {
         const productId = typeof doc.product === 'object' && doc.product !== null ? doc.product.id : doc.product;
-        const product = await payload.findByID({ collection: 'products', id: productId, depth: 0 });
+        const product = await payload.findByID({ collection: COLLECTION_SLUG_PRODUCTS, id: productId, depth: 0 });
         if (!product) return;
 
         const qty = operation === 'delete' ? -doc.quantity : doc.quantity;
@@ -55,7 +56,7 @@ const adjustProductSnapshots = async (payload: any, doc: any, operation: 'create
         const newAts = (product.ats_snapshot || 0) + ats_delta;
 
         await payload.update({
-            collection: 'products',
+            collection: COLLECTION_SLUG_PRODUCTS,
             id: productId,
             data: {
                 onhand_snapshot: newOnhand,
@@ -68,7 +69,7 @@ const adjustProductSnapshots = async (payload: any, doc: any, operation: 'create
 };
 
 export const InventoryLogs: CollectionConfig = {
-    slug: 'inventory-logs',
+    slug: COLLECTION_SLUG_INVENTORY_LOGS,
     admin: {
         useAsTitle: 'id',
         group: 'ERP Management',
@@ -100,8 +101,8 @@ export const InventoryLogs: CollectionConfig = {
         {
             type: 'row',
             fields: [
-                { name: 'product', type: 'relationship', relationTo: 'products', required: true, index: true, admin: { width: '50%' } },
-                { name: 'warehouse', type: 'relationship', relationTo: 'warehouses', required: true, index: true, admin: { width: '50%' } }
+                { name: 'product', type: 'relationship', relationTo: COLLECTION_SLUG_PRODUCTS, required: true, index: true, admin: { width: '50%' } },
+                { name: 'warehouse', type: 'relationship', relationTo: COLLECTION_SLUG_WAREHOUSES, required: true, index: true, admin: { width: '50%' } }
             ]
         },
         {
@@ -146,7 +147,7 @@ export const InventoryLogs: CollectionConfig = {
         {
             type: 'row',
             fields: [
-                { name: 'relatedOrder', type: 'relationship', relationTo: 'orders', label: '关联订单', index: true, admin: { width: '40%' } },
+                { name: 'relatedOrder', type: 'relationship', relationTo: COLLECTION_SLUG_ORDERS, label: '关联订单', index: true, admin: { width: '40%' } },
                 { name: 'cartSessionID', type: 'text', label: '购物车会话ID', index: true, admin: { width: '30%' } },
                 { name: 'orderItemID', type: 'text', label: '订单项关联ID', admin: { width: '30%' } },
             ]
@@ -159,7 +160,7 @@ export const InventoryLogs: CollectionConfig = {
                 {
                     name: 'operator',
                     type: 'relationship',
-                    relationTo: 'users',
+                    relationTo: COLLECTION_SLUG_USERS,
                     required: true,
                     defaultValue: ({ user }: any) => user ?.id,
                     admin: { width: '30%' }
@@ -170,4 +171,5 @@ export const InventoryLogs: CollectionConfig = {
     ],
 };
 
-export default InventoryLogs;
+
+

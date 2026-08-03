@@ -1,0 +1,15 @@
+{
+  "welcome_back": "Welcome Back",
+  "phone_login": "Phone Login",
+  "email_login": "Email Login",
+  "phone_number": "Phone Number",
+  "get_otp": "Get OTP",
+  "otp": "OTP",
+  "email": "Email",
+  "password": "Password",
+  "login_button": "Login",
+  "logging_in": "Logging in...",
+  "guest_continue": "Or continue as guest to use Generator",
+  "registration_success": "Registration successful! Please log in.",
+  "partner_in_renewable": "Your Partner in Renewable Energy"
+}

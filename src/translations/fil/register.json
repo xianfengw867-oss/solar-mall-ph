@@ -1,0 +1,21 @@
+{
+  "create_account": "Gumawa ng Account",
+  "choose_role": "Piliin ang iyong papel upang makapagsimula",
+  "end_user": "End User",
+  "end_user_desc": "Para sa personal na paggamit sa tirahan o maliit na komersyo.",
+  "channel_partner": "Channel Partner",
+  "channel_partner_desc": "Para sa mga negosyong nais magbenta at mag-install ng mga solusyon sa solar.",
+  "distributor": "Distributor",
+  "distributor_desc": "Para sa mga wholesale partner na bumibili nang maramihan.",
+  "sales_rep": "Sales Rep",
+  "sales_rep_desc": "Sumali sa aming koponan upang i-promote at kumita mula sa mga solusyon sa solar energy.",
+  "email": "Email Address",
+  "password": "Password",
+  "company_name": "Pangalan ng Kumpanya",
+  "tax_id": "Tax ID (TIN)",
+  "submit_button": "Gumawa ng Account",
+  "registering": "Nire-rehistro...",
+  "review_title": " sinusuri ang Account",
+  "review_message": "Salamat sa pagrehistro. Kasalukuyang sinusuri ang iyong account, na maaaring tumagal nang hanggang 24 na oras. Aabisuhan ka sa pamamagitan ng email kapag naaprubahan na.",
+  "back_to_home": "Bumalik sa Homepage"
+}

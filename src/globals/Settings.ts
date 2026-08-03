@@ -1,4 +1,5 @@
 import { GlobalConfig } from 'payload'
+import { COLLECTION_SLUG_PRODUCTS, COLLECTION_SLUG_MEDIA, COLLECTION_SLUG_CATEGORIES, COLLECTION_SLUG_BRANDS } from '../constants/slugs';
 
 /**
  * GLOBAL: Settings
@@ -20,7 +21,7 @@ export const Settings: GlobalConfig = {
         afterChange: [
             async ({ doc, req }) => {
                 const products = await req.payload.find({
-                    collection: 'products',
+                    collection: COLLECTION_SLUG_PRODUCTS,
                     limit: 1000,
                     depth: 1,
                 });
@@ -36,7 +37,7 @@ export const Settings: GlobalConfig = {
                         const newSuggested = Math.round(cost * rate * (1 + currentMargin / 100));
 
                         return req.payload.update({
-                            collection: 'products',
+                             collection: COLLECTION_SLUG_PRODUCTS,
                             id: product.id,
                             data: {
                                 pricingCalculator: {
@@ -103,7 +104,7 @@ export const Settings: GlobalConfig = {
                                     fields: [
                                         { name: 'gcashEnabled', type: 'checkbox', label: '启用 GCash', defaultValue: true },
                                         { type: 'row', fields: [{ name: 'gcashName', type: 'text', label: 'Account Name' }, { name: 'gcashNumber', type: 'text', label: 'Account Number' }] },
-                                        { name: 'gcashQR', type: 'upload', relationTo: 'media', label: 'GCash QR Code' }
+                                         { name: 'gcashQR', type: 'upload', relationTo: COLLECTION_SLUG_MEDIA, label: 'GCash QR Code' }
                                     ]
                                 },
                                 {
@@ -112,7 +113,7 @@ export const Settings: GlobalConfig = {
                                     fields: [
                                         { name: 'mayaEnabled', type: 'checkbox', label: '启用 Maya', defaultValue: true },
                                         { type: 'row', fields: [{ name: 'mayaName', type: 'text', label: 'Account Name' }, { name: 'mayaNumber', type: 'text', label: 'Account Number' }] },
-                                        { name: 'mayaQR', type: 'upload', relationTo: 'media', label: 'Maya QR Code' }
+                                         { name: 'mayaQR', type: 'upload', relationTo: COLLECTION_SLUG_MEDIA, label: 'Maya QR Code' }
                                     ]
                                 },
                                 {
@@ -121,7 +122,7 @@ export const Settings: GlobalConfig = {
                                     fields: [
                                         { name: 'alipayEnabled', type: 'checkbox', label: '启用 Alipay', defaultValue: false },
                                         { type: 'row', fields: [{ name: 'alipayName', type: 'text', label: '收款人姓名' }, { name: 'alipayAccount', type: 'text', label: '支付宝账号' }] },
-                                        { name: 'alipayQR', type: 'upload', relationTo: 'media', label: 'Alipay QR Code' }
+                                         { name: 'alipayQR', type: 'upload', relationTo: COLLECTION_SLUG_MEDIA, label: 'Alipay QR Code' }
                                     ]
                                 },
                                 {
@@ -130,7 +131,7 @@ export const Settings: GlobalConfig = {
                                     fields: [
                                         { name: 'bankEnabled', type: 'checkbox', label: '启用 Bank Transfer', defaultValue: true },
                                         { type: 'row', fields: [{ name: 'bankName', type: 'text', label: 'Bank Name' }, { name: 'bankAccountName', type: 'text', label: 'Account Name' }, { name: 'bankAccountNumber', type: 'text', label: 'Account Number' }] },
-                                        { name: 'bankQR', type: 'upload', relationTo: 'media', label: 'Bank QR Code' }
+                                         { name: 'bankQR', type: 'upload', relationTo: COLLECTION_SLUG_MEDIA, label: 'Bank QR Code' }
                                     ]
                                 }
                             ]
@@ -140,9 +141,9 @@ export const Settings: GlobalConfig = {
                 {
                     label: '首页装修',
                     fields: [
-                        { name: 'homeFeaturedProducts', type: 'relationship', relationTo: 'products', hasMany: true, label: '首页货架推荐 (手动排序)' },
-                        { name: 'orderedCategories', type: 'relationship', relationTo: 'categories', hasMany: true, label: '侧边栏分类排序' },
-                        { name: 'orderedBrands', type: 'relationship', relationTo: 'brands', hasMany: true, label: '侧边栏品牌排序' },
+                         { name: 'homeFeaturedProducts', type: 'relationship', relationTo: COLLECTION_SLUG_PRODUCTS, hasMany: true, label: '首页货架推荐 (手动排序)' },
+                         { name: 'orderedCategories', type: 'relationship', relationTo: COLLECTION_SLUG_CATEGORIES, hasMany: true, label: '侧边栏分类排序' },
+                         { name: 'orderedBrands', type: 'relationship', relationTo: COLLECTION_SLUG_BRANDS, hasMany: true, label: '侧边栏品牌排序' },
                     ],
                 },
                 {

@@ -1,7 +1,8 @@
 import { CollectionConfig } from 'payload';
+import { COLLECTION_SLUG_SPEC_LABELS } from '../constants/slugs';
 
 export const SpecLabels: CollectionConfig = {
-    slug: 'spec-labels',
+    slug: COLLECTION_SLUG_SPEC_LABELS,
     admin: {
         useAsTitle: 'name',
         group: 'Internal Configuration',
@@ -16,4 +17,5 @@ export const SpecLabels: CollectionConfig = {
     ],
 };
 
-export default SpecLabels;
+
+

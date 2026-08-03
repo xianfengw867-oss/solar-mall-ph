@@ -1,5 +1,6 @@
 import { CollectionConfig } from 'payload';
 import { ValidationError } from 'payload'; // 引入官方校验错误类
+import { COLLECTION_SLUG_WAREHOUSE_TRANSFERS, COLLECTION_SLUG_WAREHOUSES, COLLECTION_SLUG_INVENTORY_LOGS, COLLECTION_SLUG_PRODUCTS, COLLECTION_SLUG_USERS } from '../../constants/slugs';
 
 /**
  * COLLECTION: WarehouseTransfers
@@ -9,7 +10,7 @@ import { ValidationError } from 'payload'; // 引入官方校验错误类
  */
 
 export const WarehouseTransfers: CollectionConfig = {
-    slug: 'warehouse-transfers',
+    slug: COLLECTION_SLUG_WAREHOUSE_TRANSFERS,
     admin: {
         useAsTitle: 'transferNumber',
         group: 'ERP Management',
@@ -38,8 +39,8 @@ export const WarehouseTransfers: CollectionConfig = {
                     const toWhId = typeof data.toWarehouse === 'object' ? data.toWarehouse.id : data.toWarehouse;
 
                     const [fromWh, toWh] = await Promise.all([
-                        req.payload.findByID({ collection: 'warehouses', id: fromWhId, depth: 0 }),
-                        req.payload.findByID({ collection: 'warehouses', id: toWhId, depth: 0 })
+                        req.payload.findByID({ collection: COLLECTION_SLUG_WAREHOUSES, id: fromWhId, depth: 0 }),
+                        req.payload.findByID({ collection: COLLECTION_SLUG_WAREHOUSES, id: toWhId, depth: 0 })
                     ]);
 
                     const isRelateVirtual = fromWh ?.type === 'VIRTUAL' || toWh ?.type === 'VIRTUAL';
@@ -66,7 +67,7 @@ export const WarehouseTransfers: CollectionConfig = {
                         const fromWhId = typeof doc.fromWarehouse === 'object' ? doc.fromWarehouse.id : doc.fromWarehouse;
                         const toWhId = typeof doc.toWarehouse === 'object' ? doc.toWarehouse.id : doc.toWarehouse;
 
-                        const fromWh = await req.payload.findByID({ collection: 'warehouses', id: fromWhId, depth: 0 });
+                         const fromWh = await req.payload.findByID({ collection: COLLECTION_SLUG_WAREHOUSES, id: fromWhId, depth: 0 });
                         const isFromVirtual = fromWh ?.type === 'VIRTUAL';
 
                         for (const item of doc.items) {
@@ -74,12 +75,12 @@ export const WarehouseTransfers: CollectionConfig = {
                             const qty = Number(item.quantity);
 
                             // A. 调出流水
-                            await req.payload.create({
-                                collection: 'inventory-logs',
+                             await req.payload.create({
+                                 collection: COLLECTION_SLUG_INVENTORY_LOGS,
                                 data: {
                                     product: productId,
                                     warehouse: fromWhId,
-                                    changeType: isFromVirtual ? 'SOURCING_INBOUND' : 'ADJUSTMENT',
+                                     changeType: isFromVirtual ? 'SOURCING_IN' : 'ADJUSTMENT',
                                     quantity: -qty,
                                     transferID: doc.transferNumber,
                                     operator: doc.operator,
@@ -88,8 +89,8 @@ export const WarehouseTransfers: CollectionConfig = {
                             });
 
                             // B. 调入流水
-                            await req.payload.create({
-                                collection: 'inventory-logs',
+                             await req.payload.create({
+                                 collection: COLLECTION_SLUG_INVENTORY_LOGS,
                                 data: {
                                     product: productId,
                                     warehouse: toWhId,
@@ -118,8 +119,8 @@ export const WarehouseTransfers: CollectionConfig = {
         {
             type: 'row',
             fields: [
-                { name: 'fromWarehouse', type: 'relationship', relationTo: 'warehouses', required: true, admin: { width: '50%' } },
-                { name: 'toWarehouse', type: 'relationship', relationTo: 'warehouses', required: true, admin: { width: '50%' } },
+                 { name: 'fromWarehouse', type: 'relationship', relationTo: COLLECTION_SLUG_WAREHOUSES, required: true, admin: { width: '50%' } },
+                 { name: 'toWarehouse', type: 'relationship', relationTo: COLLECTION_SLUG_WAREHOUSES, required: true, admin: { width: '50%' } },
             ],
         },
         {
@@ -131,7 +132,7 @@ export const WarehouseTransfers: CollectionConfig = {
                 {
                     type: 'row',
                     fields: [
-                        { name: 'product', type: 'relationship', relationTo: 'products', required: true, admin: { width: '70%' } },
+                         { name: 'product', type: 'relationship', relationTo: COLLECTION_SLUG_PRODUCTS, required: true, admin: { width: '70%' } },
                         { name: 'quantity', type: 'number', required: true, min: 1, admin: { width: '30%' } },
                     ],
                 },
@@ -146,7 +147,7 @@ export const WarehouseTransfers: CollectionConfig = {
         {
             name: 'operator',
             type: 'relationship',
-            relationTo: 'users',
+            relationTo: COLLECTION_SLUG_USERS,
             admin: {
                 position: 'sidebar',
                 readOnly: true,

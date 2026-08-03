@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { COLLECTION_SLUG_USERS, COLLECTION_SLUG_ROLES } from '../constants/slugs';
 
 /**
  * 版本号及代码行数：V008 | 75 Lines
@@ -8,7 +9,7 @@ import type { CollectionConfig } from 'payload'
  */
 
 export const Users: CollectionConfig = {
-  slug: 'users',
+  slug: COLLECTION_SLUG_USERS,
   auth: true, // 启用 Payload 内置身份验证
   admin: {
     useAsTitle: 'name',
@@ -42,7 +43,7 @@ export const Users: CollectionConfig = {
     {
       name: 'roles',
       type: 'relationship',
-      relationTo: 'roles',
+      relationTo: COLLECTION_SLUG_ROLES,
       hasMany: true, // 支持一个用户拥有多个角色
       required: false,
       admin: {

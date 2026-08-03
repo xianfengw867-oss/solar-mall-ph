@@ -1,5 +1,6 @@
 import { CollectionConfig } from 'payload';
-import { ShipmentItemsClient } from '../../components/ShipmentItemsClient';
+
+import { COLLECTION_SLUG_SHIPMENTS, COLLECTION_SLUG_ORDERS, COLLECTION_SLUG_WAREHOUSES, COLLECTION_SLUG_PRODUCTS, COLLECTION_SLUG_INVENTORY_LOGS } from '../../constants/slugs';
 
 /**
  * COLLECTION: Shipments
@@ -11,7 +12,7 @@ import { ShipmentItemsClient } from '../../components/ShipmentItemsClient';
  */
 
 export const Shipments: CollectionConfig = {
-    slug: 'shipments',
+    slug: COLLECTION_SLUG_SHIPMENTS,
     admin: {
         useAsTitle: 'shipmentNumber',
         defaultColumns: ['shipmentNumber', 'order', 'sourceWarehouse', 'createdAt'],
@@ -20,13 +21,13 @@ export const Shipments: CollectionConfig = {
     access: { read: () => true, create: () => true },
     fields: [
         { name: 'shipmentNumber', type: 'text', unique: true, admin: { position: 'sidebar', description: 'Auto-generated if left blank' } },
-        { name: 'clientUI', type: 'ui', admin: { components: { Field: ShipmentItemsClient } } },
-        { name: 'order', type: 'relationship', relationTo: 'orders', required: true, admin: { readOnly: true } },
-        { name: 'sourceWarehouse', type: 'relationship', relationTo: 'warehouses', required: true, admin: { readOnly: true } },
+        // { name: 'clientUI', type: 'ui', admin: { components: { Field: ShipmentItemsClient } } },
+        { name: 'order', type: 'relationship', relationTo: COLLECTION_SLUG_ORDERS, required: true, admin: { readOnly: true } },
+        { name: 'sourceWarehouse', type: 'relationship', relationTo: COLLECTION_SLUG_WAREHOUSES, required: true, admin: { readOnly: true } },
         {
             name: 'shippedItems', type: 'array', required: true, admin: { readOnly: true },
             fields: [
-                { name: 'product', type: 'relationship', relationTo: 'products', required: true },
+                { name: 'product', type: 'relationship', relationTo: COLLECTION_SLUG_PRODUCTS, required: true },
                 { name: 'mode', type: 'select', options: [{ label: 'Ready Stock', value: 'READY_STOCK' }, { label: 'Sourcing', value: 'SOURCING' }] },
                 { name: 'quantity', type: 'number', required: true },
             ],
@@ -52,7 +53,7 @@ export const Shipments: CollectionConfig = {
                     const orderId = typeof doc.order === 'object' ? doc.order.id : doc.order;
                     const warehouseId = typeof doc.sourceWarehouse === 'object' ? doc.sourceWarehouse.id : doc.sourceWarehouse;
 
-                    const orderRes = await req.payload.find({ collection: 'orders', where: { id: { equals: orderId } }, limit: 1, depth: 0 });
+                    const orderRes = await req.payload.find({ collection: COLLECTION_SLUG_ORDERS, where: { id: { equals: orderId } }, limit: 1, depth: 0 });
                     if (orderRes.docs.length === 0) return;
                     const order = orderRes.docs[0];
 
@@ -77,7 +78,7 @@ export const Shipments: CollectionConfig = {
                             if (orderItem.purchaseMode === 'READY_STOCK') {
                                 let remainingToUnlock = shipQty;
                                 const locks = await req.payload.find({
-                                    collection: 'inventory-logs',
+                                    collection: COLLECTION_SLUG_INVENTORY_LOGS,
                                     where: { and: [{ relatedOrder: { equals: String(orderId) } }, { changeType: { equals: 'ORDER_LOCK' } }, { product: { equals: String(pId) } }, { quantity: { less_than: 0 } }] },
                                     limit: 100,
                                     depth: 0
@@ -87,13 +88,13 @@ export const Shipments: CollectionConfig = {
                                     if (remainingToUnlock <= 0) break;
                                     const unlockQty = Math.min(remainingToUnlock, Math.abs(Number(log.quantity) || 0));
                                     // ⚠️ 修复点：严格使用 ORDER_UNLOCK 正数记录，确保财务审计能对齐
-                                    await req.payload.create({ collection: 'inventory-logs', data: { product: pId, warehouse: typeof log.warehouse === 'object' ? log.warehouse.id : log.warehouse, changeType: 'ORDER_UNLOCK', quantity: unlockQty, purchaseMode: 'READY_STOCK', orderItemID: orderItem.id, relatedOrder: orderId, operator: operatorId, transferID: order.orderNumber, notes: `发货自动释放锁仓: ${doc.shipmentNumber}` } as any, overrideAccess: true });
+                                     await req.payload.create({ collection: COLLECTION_SLUG_INVENTORY_LOGS, data: { product: pId, warehouse: typeof log.warehouse === 'object' ? log.warehouse.id : log.warehouse, changeType: 'ORDER_UNLOCK', quantity: unlockQty, purchaseMode: 'READY_STOCK', orderItemID: orderItem.id, relatedOrder: orderId, operator: operatorId, transferID: order.orderNumber, notes: `发货自动释放锁仓: ${doc.shipmentNumber}` } as any, overrideAccess: true });
                                      remainingToUnlock -= unlockQty;
                                 }
                             }
 
                             // 2. 真实扣减实物大盘 (支持物理仓和虚拟仓)
-                            await req.payload.create({ collection: 'inventory-logs', data: { product: pId, warehouse: warehouseId, changeType: 'SHIPPED_OUT', quantity: -shipQty, purchaseMode: orderItem.purchaseMode, orderItemID: orderItem.id, relatedOrder: orderId, operator: operatorId, transferID: order.orderNumber, notes: `发货核减实物: ${doc.shipmentNumber}` } as any, overrideAccess: true });
+                             await req.payload.create({ collection: COLLECTION_SLUG_INVENTORY_LOGS, data: { product: pId, warehouse: warehouseId, changeType: 'SHIPPED_OUT', quantity: -shipQty, purchaseMode: orderItem.purchaseMode, orderItemID: orderItem.id, relatedOrder: orderId, operator: operatorId, transferID: order.orderNumber, notes: `发货核减实物: ${doc.shipmentNumber}` } as any, overrideAccess: true });
                         }
 
                         if (currentShipped < totalQty) allFullyShipped = false;
@@ -106,11 +107,12 @@ export const Shipments: CollectionConfig = {
                         newStatus = allFullyShipped ? 'shipped' : 'partially_shipped';
                     }
 
-                    await req.payload.update({ collection: 'orders', id: orderId, data: { items: updatedItems, status: newStatus }, overrideAccess: true, disableHooks: false } as any);
+                    await req.payload.update({ collection: COLLECTION_SLUG_ORDERS, id: orderId, data: { items: updatedItems, status: newStatus }, overrideAccess: true, disableHooks: false } as any);
                 }
             }
         ]
     },
 };
 
-export default Shipments;
+
+

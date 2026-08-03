@@ -1,7 +1,8 @@
 import { CollectionConfig } from 'payload'
+import { COLLECTION_SLUG_CATEGORIES, COLLECTION_SLUG_PRODUCTS } from '../constants/slugs';
 
 export const Categories: CollectionConfig = {
-    slug: 'categories',
+    slug: COLLECTION_SLUG_CATEGORIES,
     admin: {
         useAsTitle: 'name',
         group: '内容管理',
@@ -17,7 +18,7 @@ export const Categories: CollectionConfig = {
                     const { payload } = req;
 
                     const products = await payload.find({
-                        collection: 'products',
+                        collection: COLLECTION_SLUG_PRODUCTS,
                         where: {
                             category: {
                                 equals: doc.id,
@@ -78,7 +79,7 @@ export const Categories: CollectionConfig = {
         {
             name: 'parent',
             type: 'relationship',
-            relationTo: 'categories',
+            relationTo: COLLECTION_SLUG_CATEGORIES,
             label: '上级分类',
         },
         {

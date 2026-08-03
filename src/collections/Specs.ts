@@ -1,7 +1,8 @@
 import { CollectionConfig } from 'payload'
+import { COLLECTION_SLUG_SPECS_LIBRARY, COLLECTION_SLUG_CATEGORIES } from '../constants/slugs';
 
 export const Specs: CollectionConfig = {
-    slug: 'specs-library',
+    slug: COLLECTION_SLUG_SPECS_LIBRARY,
     access: { read: () => true },
     admin: { useAsTitle: 'name', group: '系统配置' },
     fields: [
@@ -15,7 +16,7 @@ export const Specs: CollectionConfig = {
         {
             name: 'category',
             type: 'relationship',
-            relationTo: 'categories',
+            relationTo: COLLECTION_SLUG_CATEGORIES,
             hasMany: true
         },
     ],

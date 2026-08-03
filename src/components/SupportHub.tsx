@@ -8,15 +8,30 @@ import React, { useState, useEffect } from 'react'
  * DESCRIPTION: 菲律宾客服中心。实现方案 B：点击后激活慢速呼吸灯。
  */
 
-export default function SupportHub({ productName = "Solar Energy Systems", productModel = "" }: { productName?: string, productModel?: string }) {
+interface SupportHubProps {
+    productName?: string;
+    productModel?: string;
+    module?: 'mall' | 'generator';
+}
+
+export default function SupportHub({ productName = "Solar Energy Systems", productModel = "", module = 'mall' }: SupportHubProps) {
     const [isOpen, setIsOpen] = useState(false)
     const [hasContacted, setHasContacted] = useState(false)
 
-    const config = {
-        whatsapp: '63917XXXXXXX',
-        viber: '63917XXXXXXX',
-        messenger: 'SolarMallPH',
+    const contacts = {
+        mall: {
+            whatsapp: '639171234567',
+            viber: '639171234567',
+            messenger: 'SolarMallPH.Sales',
+        },
+        generator: {
+            whatsapp: '639177654321',
+            viber: '639177654321',
+            messenger: 'SolarMallPH.Installations',
+        }
     }
+
+    const config = contacts[module];
 
     const shareText = encodeURIComponent(`Hi SolarMall! I'm interested in: ${productName} ${productModel ? `(Model: ${productModel})` : ''}. Can you help me?`)
 

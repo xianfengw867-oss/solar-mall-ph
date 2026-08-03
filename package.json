@@ -9,16 +9,18 @@
     "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=4096\" next build",
     "dev": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=4096\" next dev",
     "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=--no-deprecation next dev",
-    "generate:importmap": "payload generate:importmap",
-    "generate:types": "payload generate:types",
-
+    "generate:importmap": "cross-env PAYLOAD_CONFIG_PATH=src/payload.config.ts node --import tsx --require ignore-styles ./node_modules/.bin/payload generate:importmap",
+    "generate:types": "cross-env PAYLOAD_CONFIG_PATH=src/payload.config.ts NODE_OPTIONS=\"--import ./ignore-loader.mjs --no-warnings\" payload generate:types",
     "lint": "next lint",
     "payload": "payload",
     "start": "next start",
     "test": "pnpm run test:int && pnpm run test:e2e",
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
     "test:int": "vitest run --config ./vitest.config.mts",
-    "test:erp": "cross-env IS_ERP_TEST=true PAYLOAD_CONFIG_PATH=src/payload.config.ts tsx src/scripts/test-erp.ts"
+    "test:erp": "cross-env IS_ERP_TEST=true PAYLOAD_CONFIG_PATH=src/payload.config.ts tsx src/scripts/test-erp.ts",
+    "test:umm": "cross-env PAYLOAD_CONFIG_PATH=src/payload.config.ts tsx src/scripts/umm-pressure-test.ts",
+    "test:seed": "cross-env PAYLOAD_CONFIG_PATH=src/payload.config.ts tsx src/scripts/umm-fast-seed.ts",
+    "test:dashboard": "cross-env PAYLOAD_PUBLIC_SERVER_URL=http://localhost:3000 PAYLOAD_CONFIG_PATH=src/payload.config.ts node --import tsx --require ignore-styles src/scripts/fire-test-dashboard.ts"
   },
   "dependencies": {
     "@payloadcms/db-mongodb": "^3.79.0",
@@ -26,16 +28,23 @@
     "@payloadcms/richtext-lexical": "^3.79.0",
     "@payloadcms/translations": "^3.81.0",
     "@payloadcms/ui": "^3.79.0",
+    "@react-pdf/renderer": "^4.5.1",
+    "clsx": "^2.1.1",
     "cross-env": "^7.0.3",
     "dotenv": "16.4.7",
     "express": "^5.2.1",
+    "framer-motion": "^12.38.0",
     "graphql": "^16.8.1",
+    "lucide-react": "^1.9.0",
     "next": "15.4.11",
     "payload": "^3.79.0",
     "react": "19.2.1",
     "react-dom": "19.2.1",
+    "recharts": "^3.8.1",
     "sharp": "0.34.2",
-    "xlsx": "^0.18.5"
+    "tailwind-merge": "^3.5.0",
+    "xlsx": "^0.18.5",
+    "zustand": "^4.5.5"
   },
   "devDependencies": {
     "@playwright/test": "1.58.2",

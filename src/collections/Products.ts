@@ -1,5 +1,6 @@
 import { CollectionConfig } from 'payload';
-import { StockDashboard } from '../components/StockDashboard';
+
+import { COLLECTION_SLUG_PRODUCTS, COLLECTION_SLUG_CATEGORIES, COLLECTION_SLUG_BRANDS, COLLECTION_SLUG_MEDIA, COLLECTION_SLUG_SPECS_LIBRARY, COLLECTION_SLUG_INVENTORY_LOGS } from '../constants/slugs';
 
 const formatSlug = (val: string): string =>
   val.replace(/ /g, '-').replace(/[^\w-]+/g, '').toLowerCase();
@@ -14,7 +15,7 @@ const formatSlug = (val: string): string =>
  */
 
 export const Products: CollectionConfig = {
-  slug: 'products',
+  slug: COLLECTION_SLUG_PRODUCTS,
   access: { read: () => true },
   admin: {
     useAsTitle: 'model',
@@ -45,7 +46,7 @@ export const Products: CollectionConfig = {
         let catDefaults = { margin: 0, discount: 8, retailMarkup: 30, warranty: 'Standard Warranty' };
         if (data.category) {
           const catDoc = await req.payload.findByID({
-            collection: 'categories',
+            collection: COLLECTION_SLUG_CATEGORIES,
             id: typeof data.category === 'object' ? (data.category as any).id : data.category,
             depth: 0,
           });
@@ -117,8 +118,8 @@ export const Products: CollectionConfig = {
             {
               type: 'row',
               fields: [
-                { name: 'brand', type: 'relationship', relationTo: 'brands', required: true, label: '品牌' },
-                { name: 'category', type: 'relationship', relationTo: 'categories', required: true, label: '分类' },
+                { name: 'brand', type: 'relationship', relationTo: COLLECTION_SLUG_BRANDS, required: true, label: '品牌' },
+                { name: 'category', type: 'relationship', relationTo: COLLECTION_SLUG_CATEGORIES, required: true, label: '分类' },
               ],
             },
             {
@@ -126,7 +127,7 @@ export const Products: CollectionConfig = {
               type: 'array',
               label: '产品图库',
               fields: [
-                { name: 'image', type: 'upload', relationTo: 'media', required: true, label: '选择图片' },
+                { name: 'image', type: 'upload', relationTo: COLLECTION_SLUG_MEDIA, required: true, label: '选择图片' },
               ],
             },
           ],
@@ -198,7 +199,7 @@ export const Products: CollectionConfig = {
                 {
                   type: 'row',
                   fields: [
-                    { name: 'specLabel', type: 'relationship', relationTo: 'specs-library', label: '参数名' },
+                    { name: 'specLabel', type: 'relationship', relationTo: COLLECTION_SLUG_SPECS_LIBRARY, label: '参数名' },
                     { name: 'value', type: 'text', label: '参数值', localized: true },
                   ],
                 },
@@ -215,13 +216,13 @@ export const Products: CollectionConfig = {
               type: 'ui',
               admin: {
                 // @ts-ignore
-                components: { Field: StockDashboard }
+                // components: { Field: StockDashboard }
               }
             },
             {
               name: 'inventoryHistory',
               type: 'join',
-              collection: 'inventory-logs',
+              collection: COLLECTION_SLUG_INVENTORY_LOGS,
               on: 'product',
               label: '该产品的所有库存流水记录',
               admin: { description: '系统自动从 Inventory Logs 集合中提取与本产品相关的所有增量记录。' }
@@ -291,4 +292,5 @@ export const Products: CollectionConfig = {
   ],
 };
 
-export default Products;
+
+

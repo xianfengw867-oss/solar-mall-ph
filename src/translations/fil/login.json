@@ -1,0 +1,15 @@
+{
+  "welcome_back": "Maligayang Pagbabalik",
+  "phone_login": "Mag-login gamit ang Telepono",
+  "email_login": "Mag-login gamit ang Email",
+  "phone_number": "Numero ng Telepono",
+  "get_otp": "Kumuha ng OTP",
+  "otp": "OTP",
+  "email": "Email",
+  "password": "Password",
+  "login_button": "Mag-login",
+  "logging_in": "Nagla-login...",
+  "guest_continue": "O magpatuloy bilang bisita para gamitin ang Generator",
+  "registration_success": "Matagumpay ang pagpaparehistro! Pakiusap mag-login.",
+  "partner_in_renewable": "Ang Iyong Kasama sa Nababagong Enerhiya"
+}

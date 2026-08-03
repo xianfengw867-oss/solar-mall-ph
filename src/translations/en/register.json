@@ -1,0 +1,21 @@
+{
+  "create_account": "Create an Account",
+  "choose_role": "Choose your role to get started",
+  "end_user": "End User",
+  "end_user_desc": "For personal residential or small commercial use.",
+  "channel_partner": "Channel Partner",
+  "channel_partner_desc": "For businesses who want to resell and install solar solutions.",
+  "distributor": "Distributor",
+  "distributor_desc": "For wholesale partners purchasing in bulk.",
+  "sales_rep": "Sales Rep",
+  "sales_rep_desc": "Join our team to promote and earn from solar energy solutions.",
+  "email": "Email Address",
+  "password": "Password",
+  "company_name": "Company Name",
+  "tax_id": "Tax ID (TIN)",
+  "submit_button": "Create Account",
+  "registering": "Registering...",
+  "review_title": "Account Under Review",
+  "review_message": "Thank you for registering. Your account is currently under review, which may take up to 24 hours. You will be notified by email upon approval.",
+  "back_to_home": "Back to Homepage"
+}

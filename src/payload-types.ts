@@ -63,10 +63,16 @@ export type SupportedTimezones =
 
 export interface Config {
   auth: {
+    customers: CustomerAuthOperations;
     users: UserAuthOperations;
   };
   blocks: {};
   collections: {
+    customers: Customer;
+    'credit-logs': CreditLog;
+    'commission-logs': CommissionLog;
+    'proposed-schemes': ProposedScheme;
+    'active-plants': ActivePlant;
     roles: Role;
     users: User;
     media: Media;
@@ -91,6 +97,11 @@ export interface Config {
     };
   };
   collectionsSelect: {
+    customers: CustomersSelect<false> | CustomersSelect<true>;
+    'credit-logs': CreditLogsSelect<false> | CreditLogsSelect<true>;
+    'commission-logs': CommissionLogsSelect<false> | CommissionLogsSelect<true>;
+    'proposed-schemes': ProposedSchemesSelect<false> | ProposedSchemesSelect<true>;
+    'active-plants': ActivePlantsSelect<false> | ActivePlantsSelect<true>;
     roles: RolesSelect<false> | RolesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -123,10 +134,28 @@ export interface Config {
   widgets: {
     collections: CollectionsWidget;
   };
-  user: User;
+  user: Customer | User;
   jobs: {
     tasks: unknown;
     workflows: unknown;
+  };
+}
+export interface CustomerAuthOperations {
+  forgotPassword: {
+    email: string;
+    password: string;
+  };
+  login: {
+    email: string;
+    password: string;
+  };
+  registerFirstUser: {
+    email: string;
+    password: string;
+  };
+  unlock: {
+    email: string;
+    password: string;
   };
 }
 export interface UserAuthOperations {
@@ -149,26 +178,155 @@ export interface UserAuthOperations {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "roles".
+ * via the `definition` "customers".
  */
-export interface Role {
+export interface Customer {
+  id: string;
+  phoneNumber?: string | null;
+  role: 'END_USER' | 'CHANNEL_PARTNER' | 'DEALER' | 'SALES_REP';
+  /**
+   * 引用 Areas 集合实现 PSGC 标准四级地址级联
+   */
+  address?: (string | null) | Area;
+  home_location?: string | null;
+  plant_id?: (string | null) | ActivePlant;
+  company_tax_id?: string | null;
+  tier_level?: ('Gold' | 'Silver' | 'Bronze') | null;
+  assigned_sales_id?: (string | null) | User;
+  logistics_preference?: string | null;
+  credit_line?: number | null;
+  employee_id?: string | null;
+  commission_rate?: number | null;
+  client_list?: (string | Customer)[] | null;
+  /**
+   * Kasalukuyang Puntos
+   */
+  currentPoints?: number | null;
+  /**
+   * Kabuuang Nakamit na Puntos
+   */
+  totalEarnedPoints?: number | null;
+  /**
+   * Antas ng Puntos
+   */
+  pointsLevel?: ('regular' | 'silver' | 'gold') | null;
+  /**
+   * Petsa ng Pag-expire ng Puntos
+   */
+  pointsExpiryDate?: string | null;
+  commission_snapshot?: number | null;
+  accountStatus?: ('active' | 'pending' | 'suspended') | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'customers';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "areas".
+ */
+export interface Area {
   id: string;
   name: string;
-  description?: string | null;
-  orderAccess?: {
-    canReadOrders?: boolean | null;
-    canCreateOrders?: boolean | null;
-    canEditBasicInfo?: boolean | null;
-    canUpdateStatus?: boolean | null;
-  };
-  financialAccess?: {
-    canViewFinancials?: boolean | null;
-    canAuditPayments?: boolean | null;
-  };
-  canManageLogistics?: boolean | null;
-  canManageProducts?: boolean | null;
-  canAccessAdmin?: boolean | null;
-  canManageUsers?: boolean | null;
+  type: 'region' | 'province' | 'city' | 'barangay';
+  /**
+   * The first warehouse to be checked for stock matching this area.
+   */
+  preferredWarehouse?: (string | null) | Warehouse;
+  parent?: (string | null) | Area;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "warehouses".
+ */
+export interface Warehouse {
+  id: string;
+  name: string;
+  /**
+   * 定义仓库的物理权属。逻辑分区（如锁仓、代采）通过库存流水状态区分。
+   */
+  type: 'OWN_INTERNAL' | 'THIRD_PARTY';
+  location?: string | null;
+  contactPerson?: string | null;
+  /**
+   * Areas served by this warehouse.
+   */
+  associatedAreas?: (string | Area)[] | null;
+  /**
+   * Fallback local warehouse if no specific area mapping exists.
+   */
+  isDefault?: boolean | null;
+  /**
+   * Acts as the global stock pool for local stock fallback (Level 2).
+   */
+  isHub?: boolean | null;
+  status?: ('active' | 'disabled') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "active-plants".
+ */
+export interface ActivePlant {
+  id: string;
+  customer: string | Customer;
+  related_order: string | Order;
+  plant_data?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  status: 'INSTALLING' | 'ACTIVE' | 'MAINTENANCE' | 'DECOMMISSIONED';
+  installation_date?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders".
+ */
+export interface Order {
+  id: string;
+  orderNumber: string;
+  customer: string | Customer;
+  sales_rep?: (string | null) | User;
+  items?:
+    | {
+        product: string | Product;
+        quantity: number;
+        priceAtPurchase: number;
+        purchaseMode?: string | null;
+        shippedQuantity?: number | null;
+        pendingQuantity?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  totalAmount: number;
+  status: string;
+  province?: string | null;
+  cartSessionID?: string | null;
+  fullName?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -210,6 +368,113 @@ export interface User {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "roles".
+ */
+export interface Role {
+  id: string;
+  name: string;
+  description?: string | null;
+  orderAccess?: {
+    canReadOrders?: boolean | null;
+    canCreateOrders?: boolean | null;
+    canEditBasicInfo?: boolean | null;
+    canUpdateStatus?: boolean | null;
+  };
+  financialAccess?: {
+    canViewFinancials?: boolean | null;
+    canAuditPayments?: boolean | null;
+  };
+  canManageLogistics?: boolean | null;
+  canManageProducts?: boolean | null;
+  canAccessAdmin?: boolean | null;
+  canManageUsers?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products".
+ */
+export interface Product {
+  id: string;
+  model: string;
+  /**
+   * 基于型号自动生成
+   */
+  slug?: string | null;
+  name: string;
+  brand: string | Brand;
+  category: string | Category;
+  images?:
+    | {
+        image: string | Media;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * 当库存为 0 时展示给前端。
+   */
+  expectedArrival?: string | null;
+  /**
+   * 🔴 开启后将绕过库存校验逻辑。
+   */
+  isAllowBackorder?: boolean | null;
+  pricingCalculator?: {
+    costRMB?: number | null;
+    exchangeRate?: number | null;
+    profitMargin?: number | null;
+    suggestedPrice?: number | null;
+  };
+  price: number;
+  retailMarkup?: number | null;
+  retailPrice?: number | null;
+  depositRate?: number | null;
+  sourcingDiscount?: number | null;
+  priceSourcing?: number | null;
+  sourcingCycle?: string | null;
+  specs?:
+    | {
+        specLabel?: (string | null) | SpecsLibrary;
+        value?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  description?: string | null;
+  /**
+   * 系统自动从 Inventory Logs 集合中提取与本产品相关的所有增量记录。
+   */
+  inventoryHistory?: {
+    docs?: (string | InventoryLog)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  status?: ('draft' | 'published') | null;
+  priority?: ('1' | '2' | '3') | null;
+  isHot?: boolean | null;
+  warranty?: string | null;
+  priceWarning?: boolean | null;
+  ats?: number | null;
+  onHand?: number | null;
+  ats_snapshot?: number | null;
+  onhand_snapshot?: number | null;
+  displayName?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "brands".
+ */
+export interface Brand {
+  id: string;
+  name: string;
+  logo?: (string | null) | Media;
+  description?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
 export interface Media {
@@ -248,18 +513,6 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "brands".
- */
-export interface Brand {
-  id: string;
-  name: string;
-  logo?: (string | null) | Media;
-  description?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "categories".
  */
 export interface Category {
@@ -275,146 +528,6 @@ export interface Category {
     defaultSourcingDiscount?: number | null;
     defaultWarranty?: string | null;
   };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "products".
- */
-export interface Product {
-  id: string;
-  model: string;
-  /**
-   * 基于型号自动生成
-   */
-  slug?: string | null;
-  name: string;
-  brand: string | Brand;
-  category: string | Category;
-  images?:
-    | {
-        image: string | Media;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * ⚠️ 重要：下单时系统将校验 (配送地首选仓 + 所有 Hub 仓) 的实时总和。此处显示的为全网物理总计。
-   */
-  stock?: number | null;
-/**
-   * 🚀 [GSMP 核心]: 实时可用库存快照 (ATS)，前端下单的终极依据。
-   */
-  ats_snapshot?: number | null;
-  /**
-   * 🚀 [GSMP 核心]: 全网物理库存快照，财务对账的硬核指标。
-*/
-  onhand_snapshot?: number | null;
-  /**
-   * 各物理仓库的具体存货分布。
-   */
-  warehouseStock?:
-    | {
-        warehouse?: (string | null) | Warehouse;
-        stock?: number | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * 当库存为 0 时展示给前端。如: May 8 - May 18
-   */
-  expectedArrival?: string | null;
-  /**
-   * 🔴 警告：开启后将绕过下单环节的库存截流校验。即使 (区域仓+Hub仓) 库存不足也允许生成订单。
-   */
-  isAllowBackorder?: boolean | null;
-  pricingCalculator?: {
-    costRMB?: number | null;
-    exchangeRate?: number | null;
-    profitMargin?: number | null;
-    suggestedPrice?: number | null;
-  };
-  price: number;
-  /**
-   * 留空保存后自动对齐分类
-   */
-  retailMarkup?: number | null;
-  retailPrice?: number | null;
-  depositRate?: number | null;
-  /**
-   * 留空自动对齐分类
-   */
-  sourcingDiscount?: number | null;
-  priceSourcing?: number | null;
-  /**
-   * 自由输入，如: 25-35 Days
-   */
-  sourcingCycle?: string | null;
-  specs?:
-    | {
-        specLabel?: (string | null) | SpecsLibrary;
-        value?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  description?: string | null;
-  /**
-   * 系统自动从 Inventory Logs 集合中提取与本产品相关的所有增量记录。
-   */
-  inventoryHistory?: {
-    docs?: (string | InventoryLog)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  status?: ('draft' | 'published') | null;
-  priority?: ('1' | '2' | '3') | null;
-  isHot?: boolean | null;
-  warranty?: string | null;
-  priceWarning?: boolean | null;
-  ats_snapshot?: number | null;
-  onhand_snapshot?: number | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "warehouses".
- */
-export interface Warehouse {
-  id: string;
-  name: string;
-  type?: ('INTERNAL' | 'EXTERNAL' | 'VIRTUAL') | null;
-  location?: string | null;
-  contactPerson?: string | null;
-  /**
-   * Areas served by this warehouse.
-   */
-  associatedAreas?: (string | Area)[] | null;
-  /**
-   * Fallback local warehouse if no specific area mapping exists.
-   */
-  isDefault?: boolean | null;
-  /**
-   * Acts as the global stock pool for local stock fallback (Level 2).
-   */
-  isHub?: boolean | null;
-  status?: ('active' | 'disabled') | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "areas".
- */
-export interface Area {
-  id: string;
-  name: string;
-  type: 'region' | 'province' | 'city' | 'barangay';
-  /**
-   * The first warehouse to be checked for stock matching this area.
-   */
-  preferredWarehouse?: (string | null) | Warehouse;
-  parent?: (string | null) | Area;
   updatedAt: string;
   createdAt: string;
 }
@@ -437,16 +550,110 @@ export interface InventoryLog {
   id: string;
   product: string | Product;
   warehouse: string | Warehouse;
-  changeType: 'SOURCING_INBOUND' | 'ADJUSTMENT' | 'ORDER_LOCK' | 'SHIPPED_OUT';
-  /**
-   * 正数为入库，负数为出库
-   */
+  changeType:
+    | 'TEMP_OCCUPANCY'
+    | 'TEMP_RELEASE'
+    | 'TEMP_LOCK'
+    | 'TEMP_UNLOCK'
+    | 'INVENTORY_IN'
+    | 'SOURCING_IN'
+    | 'ORDER_LOCK'
+    | 'ORDER_UNLOCK'
+    | 'SHIPPED_OUT'
+    | 'RETURN_RESTOCK'
+    | 'ADJUSTMENT'
+    | 'LOSS';
   quantity: number;
-  /**
-   * 关联的调拨单号 (transferNumber)
-   */
+  purchaseMode: 'READY_STOCK' | 'SOURCING';
+  relatedOrder?: (string | null) | Order;
+  cartSessionID?: string | null;
+  orderItemID?: string | null;
+  expiresAt?: string | null;
   transferID?: string | null;
   operator: string | User;
+  notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Immutable ledger for user points transactions.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "credit-logs".
+ */
+export interface CreditLog {
+  id: string;
+  /**
+   * Kaugnay na Customer
+   */
+  customer: string | Customer;
+  /**
+   * Halaga ng Pagbabago ng Puntos (Positive for earning, negative for spending)
+   */
+  changeAmount: number;
+  /**
+   * Balanse ng Puntos pagkatapos ng Pagbabago
+   */
+  balanceAfter: number;
+  /**
+   * Uri ng Transaksyon ng Puntos
+   */
+  pointsType: 'order_reward' | 'signup' | 'referral' | 'manual_adjustment' | 'redemption';
+  /**
+   * Kaugnay na Order
+   */
+  orderId?: (string | null) | Order;
+  /**
+   * Dahilan ng Pagbabago
+   */
+  reason?: string | null;
+  /**
+   * The admin user who performed the operation
+   */
+  operator?: (string | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * 不可变的销售佣金流水账本。
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "commission-logs".
+ */
+export interface CommissionLog {
+  id: string;
+  customer: string | Customer;
+  changeAmount: number;
+  balanceAfter: number;
+  changeType: 'ACCRUAL' | 'WITHDRAWAL' | 'REFUND_DEDUCTION' | 'ADJUSTMENT';
+  reason?: string | null;
+  operator?: (string | null) | User;
+  relatedOrder?: (string | null) | Order;
+  status: 'PENDING' | 'CLEARED' | 'CANCELLED';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "proposed-schemes".
+ */
+export interface ProposedScheme {
+  id: string;
+  customer?: (string | null) | Customer;
+  /**
+   * 用于在 LocalStorage 和云端同步
+   */
+  session_id?: string | null;
+  scheme_data?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  status: 'DRAFT' | 'SUBMITTED' | 'CONVERTED';
   updatedAt: string;
   createdAt: string;
 }
@@ -478,51 +685,23 @@ export interface WarehouseTransfer {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "orders".
- */
-export interface Order {
-  id: string;
-  orderNumber: string;
-  customer: string | User;
-  items: {
-    product: string | Product;
-    /**
-     * 购买总数
-     */
-    quantity: number;
-    /**
-     * 剩余未发货数量，由系统自动核销
-     */
-    pendingQuantity: number;
-    id?: string | null;
-  }[];
-  status?: ('pending_payment' | 'pending' | 'shipped' | 'completed' | 'cancelled') | null;
-  totalAmount: number;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "shipments".
  */
 export interface Shipment {
   id: string;
   /**
-   * 发货单号 (e.g. SH-2026...)
+   * Auto-generated if left blank
    */
-  shipmentNumber: string;
+  shipmentNumber?: string | null;
   order: string | Order;
-  /**
-   * 发货出库仓库
-   */
-  warehouse: string | Warehouse;
-  mode: 'READY_STOCK' | 'SOURCING';
-  items: {
+  sourceWarehouse: string | Warehouse;
+  shippedItems: {
     product: string | Product;
+    mode?: ('READY_STOCK' | 'SOURCING') | null;
     quantity: number;
     id?: string | null;
   }[];
-  status?: ('draft' | 'completed') | null;
+  notes?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -550,6 +729,26 @@ export interface PayloadKv {
 export interface PayloadLockedDocument {
   id: string;
   document?:
+    | ({
+        relationTo: 'customers';
+        value: string | Customer;
+      } | null)
+    | ({
+        relationTo: 'credit-logs';
+        value: string | CreditLog;
+      } | null)
+    | ({
+        relationTo: 'commission-logs';
+        value: string | CommissionLog;
+      } | null)
+    | ({
+        relationTo: 'proposed-schemes';
+        value: string | ProposedScheme;
+      } | null)
+    | ({
+        relationTo: 'active-plants';
+        value: string | ActivePlant;
+      } | null)
     | ({
         relationTo: 'roles';
         value: string | Role;
@@ -603,10 +802,15 @@ export interface PayloadLockedDocument {
         value: string | Shipment;
       } | null);
   globalSlug?: string | null;
-  user: {
-    relationTo: 'users';
-    value: string | User;
-  };
+  user:
+    | {
+        relationTo: 'customers';
+        value: string | Customer;
+      }
+    | {
+        relationTo: 'users';
+        value: string | User;
+      };
   updatedAt: string;
   createdAt: string;
 }
@@ -616,10 +820,15 @@ export interface PayloadLockedDocument {
  */
 export interface PayloadPreference {
   id: string;
-  user: {
-    relationTo: 'users';
-    value: string | User;
-  };
+  user:
+    | {
+        relationTo: 'customers';
+        value: string | Customer;
+      }
+    | {
+        relationTo: 'users';
+        value: string | User;
+      };
   key?: string | null;
   value?:
     | {
@@ -643,6 +852,103 @@ export interface PayloadMigration {
   batch?: number | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "customers_select".
+ */
+export interface CustomersSelect<T extends boolean = true> {
+  phoneNumber?: T;
+  role?: T;
+  address?: T;
+  home_location?: T;
+  plant_id?: T;
+  company_tax_id?: T;
+  tier_level?: T;
+  assigned_sales_id?: T;
+  logistics_preference?: T;
+  credit_line?: T;
+  employee_id?: T;
+  commission_rate?: T;
+  client_list?: T;
+  currentPoints?: T;
+  totalEarnedPoints?: T;
+  pointsLevel?: T;
+  pointsExpiryDate?: T;
+  commission_snapshot?: T;
+  accountStatus?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "credit-logs_select".
+ */
+export interface CreditLogsSelect<T extends boolean = true> {
+  customer?: T;
+  changeAmount?: T;
+  balanceAfter?: T;
+  pointsType?: T;
+  orderId?: T;
+  reason?: T;
+  operator?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "commission-logs_select".
+ */
+export interface CommissionLogsSelect<T extends boolean = true> {
+  customer?: T;
+  changeAmount?: T;
+  balanceAfter?: T;
+  changeType?: T;
+  reason?: T;
+  operator?: T;
+  relatedOrder?: T;
+  status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "proposed-schemes_select".
+ */
+export interface ProposedSchemesSelect<T extends boolean = true> {
+  customer?: T;
+  session_id?: T;
+  scheme_data?: T;
+  status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "active-plants_select".
+ */
+export interface ActivePlantsSelect<T extends boolean = true> {
+  customer?: T;
+  related_order?: T;
+  plant_data?: T;
+  status?: T;
+  installation_date?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -787,14 +1093,6 @@ export interface ProductsSelect<T extends boolean = true> {
         image?: T;
         id?: T;
       };
-  stock?: T;
-  warehouseStock?:
-    | T
-    | {
-        warehouse?: T;
-        stock?: T;
-        id?: T;
-      };
   expectedArrival?: T;
   isAllowBackorder?: T;
   pricingCalculator?:
@@ -826,6 +1124,11 @@ export interface ProductsSelect<T extends boolean = true> {
   isHot?: T;
   warranty?: T;
   priceWarning?: T;
+  ats?: T;
+  onHand?: T;
+  ats_snapshot?: T;
+  onhand_snapshot?: T;
+  displayName?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -897,8 +1200,14 @@ export interface InventoryLogsSelect<T extends boolean = true> {
   warehouse?: T;
   changeType?: T;
   quantity?: T;
+  purchaseMode?: T;
+  relatedOrder?: T;
+  cartSessionID?: T;
+  orderItemID?: T;
+  expiresAt?: T;
   transferID?: T;
   operator?: T;
+  notes?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -909,16 +1218,23 @@ export interface InventoryLogsSelect<T extends boolean = true> {
 export interface OrdersSelect<T extends boolean = true> {
   orderNumber?: T;
   customer?: T;
+  sales_rep?: T;
   items?:
     | T
     | {
         product?: T;
         quantity?: T;
+        priceAtPurchase?: T;
+        purchaseMode?: T;
+        shippedQuantity?: T;
         pendingQuantity?: T;
         id?: T;
       };
-  status?: T;
   totalAmount?: T;
+  status?: T;
+  province?: T;
+  cartSessionID?: T;
+  fullName?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -929,16 +1245,16 @@ export interface OrdersSelect<T extends boolean = true> {
 export interface ShipmentsSelect<T extends boolean = true> {
   shipmentNumber?: T;
   order?: T;
-  warehouse?: T;
-  mode?: T;
-  items?:
+  sourceWarehouse?: T;
+  shippedItems?:
     | T
     | {
         product?: T;
+        mode?: T;
         quantity?: T;
         id?: T;
       };
-  status?: T;
+  notes?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -994,9 +1310,6 @@ export interface Setting {
   address?: string | null;
   exchangeRate?: number | null;
   defaultDepositRate?: number | null;
-  /**
-   * 💡 提示：关闭下方开关后，前端结算页面将自动隐藏对应的支付选项。
-   */
   paymentInfo?: {
     gcashEnabled?: boolean | null;
     gcashName?: string | null;
@@ -1014,13 +1327,29 @@ export interface Setting {
     bankName?: string | null;
     bankAccountName?: string | null;
     bankAccountNumber?: string | null;
-    bankSwiftCode?: string | null;
-    bankBranch?: string | null;
     bankQR?: (string | null) | Media;
   };
   homeFeaturedProducts?: (string | Product)[] | null;
   orderedCategories?: (string | Category)[] | null;
   orderedBrands?: (string | Brand)[] | null;
+  navMenuItems?:
+    | {
+        label: string;
+        link: string;
+        icon?: ('🏠' | '🏬' | '🛠️' | '⚡' | '🔧' | '🎓' | '🏢' | '👤' | '📜' | '📍' | '💰' | '⚙️') | null;
+        description?: string | null;
+        isHighLight?: boolean | null;
+        isExternal?: boolean | null;
+        subItems?:
+          | {
+              label: string;
+              link: string;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1054,13 +1383,29 @@ export interface SettingsSelect<T extends boolean = true> {
         bankName?: T;
         bankAccountName?: T;
         bankAccountNumber?: T;
-        bankSwiftCode?: T;
-        bankBranch?: T;
         bankQR?: T;
       };
   homeFeaturedProducts?: T;
   orderedCategories?: T;
   orderedBrands?: T;
+  navMenuItems?:
+    | T
+    | {
+        label?: T;
+        link?: T;
+        icon?: T;
+        description?: T;
+        isHighLight?: T;
+        isExternal?: T;
+        subItems?:
+          | T
+          | {
+              label?: T;
+              link?: T;
+              id?: T;
+            };
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

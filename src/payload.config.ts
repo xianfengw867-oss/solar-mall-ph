@@ -16,6 +16,13 @@ import { Categories } from './collections/Categories'
 import { Specs } from './collections/Specs'
 import { Orders } from './collections/Orders'
 
+// UMM 核心集合
+import { Customers } from './collections/Customers'
+import { CreditLogs } from './collections/CreditLogs'
+import { CommissionLogs } from './collections/CommissionLogs'
+import { ProposedSchemes } from './collections/ProposedSchemes'
+import { ActivePlants } from './collections/ActivePlants'
+
 // ERP 核心集合
 import { Warehouses } from './collections/erp/Warehouses'
 import { InventoryLogs } from './collections/erp/InventoryLogs'
@@ -32,16 +39,17 @@ import { Settings } from './globals/Settings'
  */
 import { lockOccupancyHandler } from './endpoints/lockOccupancy'
 import { cleanOccupancyHandler } from './endpoints/cleanOccupancy' // 注入清道夫
+import { stockDashboardEndpoint } from './endpoints/stock-dashboard';
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
 export default buildConfig({
+  i18n: {
+    supportedLanguages: { zh },
+  },
   admin: {
     user: Users.slug,
-    i18n: {
-      supportedLanguages: { zh },
-    },
     meta: {
       titleSuffix: '- SolarMall PH',
     },
@@ -68,11 +76,19 @@ export default buildConfig({
     },
     {
       path: '/inventory/clean-expired-occupancy',
-      method: 'get', // 使用 GET 方便前端在 success 页面简单调用
+      method: 'get',
       handler: cleanOccupancyHandler,
     },
+    stockDashboardEndpoint,
   ],
   collections: [
+    // UMM Collections
+    Customers,
+    CreditLogs,
+    CommissionLogs,
+    ProposedSchemes,
+    ActivePlants,
+    // Core Collections
     Roles,
     Users,
     Media,
@@ -81,6 +97,7 @@ export default buildConfig({
     Products,
     Specs,
     Areas,
+    // ERP Collections
     Warehouses,
     WarehouseTransfers,
     InventoryLogs,

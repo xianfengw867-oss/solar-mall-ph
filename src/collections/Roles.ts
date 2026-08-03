@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { COLLECTION_SLUG_ROLES } from '../constants/slugs';
 
 /**
  * 版本号及代码行数：V001.1 | 154 Lines
@@ -8,7 +9,7 @@ import type { CollectionConfig } from 'payload'
  */
 
 export const Roles: CollectionConfig = {
-    slug: 'roles',
+    slug: COLLECTION_SLUG_ROLES,
     admin: {
         useAsTitle: 'name',
         defaultColumns: ['name', 'updatedAt'],

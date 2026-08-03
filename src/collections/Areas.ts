@@ -1,4 +1,5 @@
 import { CollectionConfig } from 'payload';
+import { COLLECTION_SLUG_AREAS, COLLECTION_SLUG_WAREHOUSES } from '../constants/slugs';
 
 /**
  * COLLECTION: Areas
@@ -7,7 +8,7 @@ import { CollectionConfig } from 'payload';
  */
 
 export const Areas: CollectionConfig = {
-    slug: 'areas',
+    slug: COLLECTION_SLUG_AREAS,
     admin: {
         useAsTitle: 'name',
         defaultColumns: ['name', 'type', 'preferredWarehouse', 'parent'],
@@ -34,7 +35,7 @@ export const Areas: CollectionConfig = {
         {
             name: 'preferredWarehouse',
             type: 'relationship',
-            relationTo: 'warehouses',
+            relationTo: COLLECTION_SLUG_WAREHOUSES,
             label: 'Primary Warehouse (Local First)',
             required: false,
             admin: {
@@ -44,10 +45,11 @@ export const Areas: CollectionConfig = {
         {
             name: 'parent',
             type: 'relationship',
-            relationTo: 'areas',
+            relationTo: COLLECTION_SLUG_AREAS,
             label: 'Parent Area (e.g. Province for a City)',
         },
     ],
 };
 
-export default Areas;
+
+
